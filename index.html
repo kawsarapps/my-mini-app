@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Iron Tide</title>
+  <!-- 1. Telegram Official Mini App SDK (100% Free) -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- 2. Ad Network SDK (MONETAG) -->
+  <script src='//libtl.com/sdk.js' data-zone='8924105' data-sdk='show_8924105'></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: #0b0714;
+      color: #f8fafc;
+      min-height: 100vh;
+      padding: 14px 14px 92px;
+    }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .search {
+      flex: 1; padding: 11px 14px; border-radius: 14px; border: 1px solid rgba(168,85,247,0.28);
+      background: #140f24; color: #fff; font-size: 14px; outline: none;
+    }
+    .credit-pill {
+      padding: 8px 12px; border-radius: 999px; background: #1e1535;
+      border: 1px solid rgba(168,85,247,0.45); font-size: 13px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; }
+    .cat-btn {
+      padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(148,163,184,0.2);
+      background: #140f24; color: #cbd5e1; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .cat-btn.active { background: linear-gradient(90deg, #38bdf8, #a855f7); color: #fff; border-color: transparent; }
+    .card {
+      background: #140f24; border: 1px solid rgba(168,85,247,0.22);
+      border-radius: 18px; padding: 14px; margin-bottom: 14px;
+    }
+    .thumb {
+      position: relative; height: 158px; border-radius: 14px; overflow: hidden;
+      display: flex; align-items: center; justify-content: center; margin-bottom: 12px;
+    }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
+    .views {
+      position: absolute; left: 10px; bottom: 10px; padding: 4px 10px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.78); font-size: 12px; font-weight: 600; z-index: 2;
+    }
+    .fav-btn {
+      position: absolute; right: 10px; top: 10px; width: 34px; height: 34px; border-radius: 999px;
+      border: none; background: rgba(15, 23, 42, 0.75); color: #fff; font-size: 16px; cursor: pointer; z-index: 2;
+    }
+    .title { font-size: 15px; font-weight: 700; line-height: 1.4; margin-bottom: 6px; }
+    .meta { font-size: 12px; color: #94a3b8; margin-bottom: 12px; }
+    .actions { display: flex; gap: 8px; align-items: center; }
+    .btn-unlock {
+      flex: 1; padding: 12px 14px; border: none; border-radius: 12px;
+      background: linear-gradient(90deg, #38bdf8, #a855f7); color: #fff;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .btn-download {
+      width: 100%; padding: 13px 16px; border: none; border-radius: 12px;
+      background: linear-gradient(90deg, #10b981, #059669); color: #fff;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+    .btn-credit {
+      padding: 11px 12px; border-radius: 12px; border: 1px solid rgba(168,85,247,0.4);
+      background: #1e1535; color: #e9d5ff; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; text-align: center; }
+    .step-dot {
+      width: 34px; height: 34px; border-radius: 999px; margin: 0 auto 6px;
+      display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;
+      background: #1e1535; border: 1px solid rgba(148,163,184,0.25); color: #94a3b8;
+    }
+    .step-dot.done { background: #10b981; color: #fff; border-color: transparent; }
+    .step-dot.current { background: linear-gradient(135deg, #38bdf8, #a855f7); color: #fff; border-color: transparent; }
+    .nav {
+      position: fixed; left: 12px; right: 12px; bottom: 12px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      padding: 8px; border-radius: 20px; background: rgba(20, 15, 36, 0.94);
+      border: 1px solid rgba(168,85,247,0.25); backdrop-filter: blur(10px); z-index: 20;
+    }
+    .nav button {
+      background: transparent; border: none; color: #94a3b8;
+      padding: 10px 4px; border-radius: 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .nav button.active { color: #38bdf8; background: rgba(56,189,248,0.12); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <input id="search-input" class="search" type="text" placeholder="পছন্দের ভিডিও খুঁজুন..." oninput="renderApp()" />
+    <div class="credit-pill">★ <span id="credit-count">0</span></div>
+  </div>
+
+  <!-- Home / Favorites View -->
+  <section id="view-list">
+    <div id="category-bar" class="cats"></div>
+    <div id="items-container"></div>
+  </section>
+
+  <!-- Video Detail & Step Unlock View -->
+  <section id="view-detail" class="hidden"></section>
+
+  <!-- Profile & Referral Credit View -->
+  <section id="view-profile" class="hidden">
+    <div class="card">
+      <h3 style="margin-bottom:6px;" id="user-name">প্রোফাইল</h3>
+      <p class="meta" id="ref-info">বন্ধুদের শেয়ার করলে প্রতি রেফারে +1 ★ ক্রেডিট পাবেন।</p>
+      <input id="ref-link" class="search" style="width:100%;margin-bottom:10px;" readonly />
+      <button class="btn-unlock" onclick="copyRef()">রেফার লিংক কপি করুন (+1 ★)</button>
+    </div>
+    <div class="card">
+      <h4 style="margin-bottom:6px;">অফিশিয়াল চ্যানেল</h4>
+      <p class="meta">নতুন ভিডিও আপডেট পেতে চ্যানেলে জয়েন থাকুন।</p>
+      <button class="btn-unlock" onclick="openBotLink('https://t.me/your_channel')">চ্যানেলে জয়েন করুন</button>
+    </div>
+  </section>
+
+  <nav class="nav">
+    <button class="active" onclick="setTab('home', this)">হোম</button>
+    <button onclick="setTab('favorites', this)">পছন্দ</button>
+    <button onclick="setTab('profile', this)">প্রোফাইল</button>
+    <button onclick="setTab('links', this)">লিংক</button>
+  </nav>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    let FILE_STORE_BOT = 'MyFileStoreBot';
+    let TOTAL_STEPS = 3;
+    let ADS_PER_STEP = 2;
+    let CREDIT_COST = 1;
+    let ITEMS = [{"id":"vid-101","title":"প্রিমিয়াম ভিডিও এডিটিং ও কালার গ্রেডিং ফুল টিউটোরিয়াল","category":"নতুন","views":526,"addedLabel":"৩ দিন আগে","fileCode":"msg_101","targetUrl":"https://t.me/MyFileStoreBot?start=msg_101","thumbnailUrl":"","accentFrom":"#0284c7","accentTo":"#4f46e5"},{"id":"vid-102","title":"ক্যাপকাট ও প্রিমিয়ার প্রো ভাইরাল রিলস প্রিসেট প্যাক","category":"ট্রেন্ডিং","views":1920,"addedLabel":"২ দিন আগে","fileCode":"msg_102","targetUrl":"https://t.me/MyFileStoreBot?start=msg_102","thumbnailUrl":"","accentFrom":"#7c3aed","accentTo":"#db2777"},{"id":"vid-103","title":"টেলিগ্রাম বট ও মিনি অ্যাপ ডেভেলপমেন্ট কমপ্লিট গাইড","category":"মোস্ট ভিউড","views":1840,"addedLabel":"৫ দিন আগে","fileCode":"msg_103","targetUrl":"https://t.me/MyFileStoreBot?start=msg_103","thumbnailUrl":"","accentFrom":"#059669","accentTo":"#0d9488"},{"id":"vid-104","title":"ইউটিউব শর্টস অটোমেশন ও এআই ভয়েসওভার সিক্রেটস","category":"ট্রেন্ডিং","views":890,"addedLabel":"১ দিন আগে","fileCode":"msg_104","targetUrl":"https://t.me/MyFileStoreBot?start=msg_104","thumbnailUrl":"","accentFrom":"#ea580c","accentTo":"#e11d48"}];
+
+    function esc(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function openBotLink(url) {
+      if (tg && typeof tg.openTelegramLink === 'function' && url.startsWith('https://t.me/')) {
+        tg.openTelegramLink(url);
+      } else {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+    }
+
+    function getDownloadUrl(item) {
+      if (item.fileCode && FILE_STORE_BOT) {
+        return 'https://t.me/' + FILE_STORE_BOT + '?start=' + encodeURIComponent(item.fileCode);
+      }
+      return item.targetUrl || 'https://t.me/telegram';
+    }
+
+    const user = tg?.initDataUnsafe?.user || { id: 'guest', first_name: 'বন্ধু' };
+    const startParam = tg?.initDataUnsafe?.start_param || '';
+    const storageKey = 'vault_state_' + user.id;
+
+    const state = JSON.parse(localStorage.getItem(storageKey) || 'null') || {
+      credits: 1,
+      favorites: [],
+      progress: {},
+      unlocked: {},
+      refCount: 0
+    };
+
+    let currentTab = 'home';
+    let currentCategory = 'সবগুলো';
+    let selectedId = null;
+
+    if (startParam && startParam.startsWith('vid-')) {
+      selectedId = startParam;
+    }
+
+    function save() {
+      localStorage.setItem(storageKey, JSON.stringify(state));
+      document.getElementById('credit-count').textContent = state.credits;
+    }
+
+    document.getElementById('user-name').textContent = 'স্বাগতম, ' + (user.first_name || 'User');
+    document.getElementById('ref-link').value = 'https://t.me/MyVaultBot/apmix?startapp=ref_' + user.id;
+    save();
+
+    // Admin Panel থেকে আপলোড করা data.json থাকলে অটোমেটিক নতুন ভিডিও লোড করবে
+    fetch('./data.json?t=' + Date.now())
+      .then(r => r.ok ? r.json() : null)
+      .then(remote => {
+        if (!remote) return;
+        if (Array.isArray(remote.items) && remote.items.length) ITEMS = remote.items;
+        if (remote.fileStoreBotUsername) FILE_STORE_BOT = remote.fileStoreBotUsername.replace(/^@/, '');
+        if (remote.unlockSteps) TOTAL_STEPS = remote.unlockSteps;
+        if (remote.adsPerStep) ADS_PER_STEP = remote.adsPerStep;
+        if (remote.creditCostToUnlock) CREDIT_COST = remote.creditCostToUnlock;
+        if (selectedId) renderDetail();
+        else renderApp();
+      })
+      .catch(() => {});
+
+    async function showRealAd() {
+      try {
+        // Monetag Rewarded Interstitial
+        if (typeof window['show_8924105'] === 'function') {
+          await window['show_8924105']();
+          return true;
+        }
+        return false;
+      } catch (e) {
+        console.error(e);
+        return false;
+      }
+    }
+
+    async function handleStepAd(itemId) {
+      const doneAds = state.progress[itemId] || 0;
+      const maxAds = TOTAL_STEPS * ADS_PER_STEP;
+      if (doneAds >= maxAds) {
+        state.unlocked[itemId] = true;
+        save();
+        renderDetail();
+        return;
+      }
+      const ok = await showRealAd();
+      if (!ok) {
+        alert('এড শেষ পর্যন্ত দেখুন অথবা কয়েক সেকেন্ড পর চেষ্টা করুন।');
+        return;
+      }
+      state.progress[itemId] = doneAds + 1;
+      if (state.progress[itemId] >= maxAds) {
+        state.unlocked[itemId] = true;
+      }
+      tg?.HapticFeedback?.notificationOccurred('success');
+      save();
+      renderDetail();
+    }
+
+    function unlockWithCredit(itemId) {
+      if (state.credits < CREDIT_COST) {
+        alert('পর্যাপ্ত ★ ক্রেডিট নেই! প্রোফাইল থেকে বন্ধুদের ইনভাইট করুন।');
+        return;
+      }
+      state.credits -= CREDIT_COST;
+      state.unlocked[itemId] = true;
+      save();
+      renderApp();
+      if (selectedId === itemId) renderDetail();
+    }
+
+    function toggleFav(itemId, event) {
+      event.stopPropagation();
+      const idx = state.favorites.indexOf(itemId);
+      if (idx >= 0) state.favorites.splice(idx, 1);
+      else state.favorites.push(itemId);
+      save();
+      renderApp();
+    }
+
+    function openDetail(itemId) {
+      selectedId = itemId;
+      document.getElementById('view-list').classList.add('hidden');
+      document.getElementById('view-profile').classList.add('hidden');
+      document.getElementById('view-detail').classList.remove('hidden');
+      renderDetail();
+    }
+
+    function closeDetail() {
+      selectedId = null;
+      document.getElementById('view-detail').classList.add('hidden');
+      document.getElementById('view-list').classList.remove('hidden');
+      renderApp();
+    }
+
+    function renderDetail() {
+      const item = ITEMS.find(x => x.id === selectedId);
+      if (!item) return closeDetail();
+      const doneAds = state.progress[item.id] || 0;
+      const doneSteps = Math.floor(doneAds / ADS_PER_STEP);
+      const isUnlocked = !!state.unlocked[item.id] || doneSteps >= TOTAL_STEPS;
+      const dlUrl = getDownloadUrl(item);
+
+      let stepperHtml = '';
+      for (let i = 1; i <= TOTAL_STEPS; i++) {
+        const cls = i <= doneSteps ? 'done' : i === doneSteps + 1 ? 'current' : '';
+        stepperHtml += `<div><div class="step-dot ${cls}">${i <= doneSteps ? '✓' : i}</div><div style="font-size:11px;color:#cbd5e1;">ধাপ ${i}<br/>${ADS_PER_STEP}টি অ্যাড</div></div>`;
+      }
+      stepperHtml += `<div><div class="step-dot ${isUnlocked ? 'done' : ''}">↓</div><div style="font-size:11px;color:#cbd5e1;">ডাউনলোড</div></div>`;
+
+      const imgTag = item.thumbnailUrl ? `<img src="${esc(item.thumbnailUrl)}" alt="" onerror="this.remove()" />` : '';
+
+      document.getElementById('view-detail').innerHTML = `
+        <button class="cat-btn" style="margin-bottom:12px;" onclick="closeDetail()">← ফিরে যান</button>
+        <div class="card">
+          <div class="thumb" style="background:linear-gradient(135deg,${esc(item.accentFrom)},${esc(item.accentTo)});">
+            ${imgTag}
+            <span style="font-size:28px;position:relative;z-index:2;">▶</span>
+            <span class="views">👁 ${Number(item.views) || 0}</span>
+          </div>
+          <div class="title">${esc(item.title)}</div>
+          <div class="meta">${esc(item.category)} · ${esc(item.addedLabel)}</div>
+          ${isUnlocked
+            ? `<button class="btn-download" onclick="openBotLink('${esc(dlUrl)}')">ডাউনলোড করুন (বটে ভিডিও নিন)</button>`
+            : `<div class="actions">
+                <button class="btn-unlock" onclick="handleStepAd('${esc(item.id)}')">UNLOCK (${doneSteps}/${TOTAL_STEPS}) — এড দেখুন (${doneAds % ADS_PER_STEP}/${ADS_PER_STEP})</button>
+                <button class="btn-credit" onclick="unlockWithCredit('${esc(item.id)}')">★ ${CREDIT_COST} Credit</button>
+              </div>`
+          }
+          <div class="stepper">${stepperHtml}</div>
+          <p class="meta" style="margin-bottom:0;">প্রতি ধাপে ${ADS_PER_STEP}টি বিজ্ঞাপন শেষ পর্যন্ত দেখুন। ৩ ধাপ শেষ হলে ডাউনলোড বাটনে চাপ দিলে বট অটোমেটিক ভিডিও পাঠিয়ে দেবে।</p>
+        </div>
+      `;
+    }
+
+    function renderApp() {
+      const q = (document.getElementById('search-input').value || '').toLowerCase();
+      const cats = ['সবগুলো', 'নতুন', 'মোস্ট ভিউড', 'ট্রেন্ডিং'];
+      document.getElementById('category-bar').innerHTML = cats.map(c =>
+        `<button class="cat-btn ${currentCategory === c ? 'active' : ''}" onclick="currentCategory='${c}';renderApp();">${c}</button>`
+      ).join('');
+
+      const list = ITEMS.filter(item => {
+        if (currentTab === 'favorites' && !state.favorites.includes(item.id)) return false;
+        if (currentTab === 'links' && !state.unlocked[item.id]) return false;
+        if (currentCategory !== 'সবগুলো' && item.category !== currentCategory) return false;
+        if (q && !item.title.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const container = document.getElementById('items-container');
+      if (!list.length) {
+        container.innerHTML = '<div class="card"><p class="meta" style="margin:0;">এখানে কোনো আইটেম পাওয়া যায়নি।</p></div>';
+        return;
+      }
+
+      container.innerHTML = list.map(item => {
+        const doneSteps = Math.floor((state.progress[item.id] || 0) / ADS_PER_STEP);
+        const isUnlocked = !!state.unlocked[item.id] || doneSteps >= TOTAL_STEPS;
+        const isFav = state.favorites.includes(item.id);
+        const dlUrl = getDownloadUrl(item);
+        const imgTag = item.thumbnailUrl ? `<img src="${esc(item.thumbnailUrl)}" alt="" onerror="this.remove()" />` : '';
+        return `
+          <div class="card" onclick="openDetail('${esc(item.id)}')">
+            <div class="thumb" style="background:linear-gradient(135deg,${esc(item.accentFrom)},${esc(item.accentTo)});">
+              ${imgTag}
+              <span style="font-size:26px;position:relative;z-index:2;">▶</span>
+              <span class="views">👁 ${Number(item.views) || 0}</span>
+              <button class="fav-btn" onclick="toggleFav('${esc(item.id)}', event)">${isFav ? '♥' : '♡'}</button>
+            </div>
+            <div class="title">${esc(item.title)}</div>
+            <div class="meta">${esc(item.category)} · ${esc(item.addedLabel)}</div>
+            <div class="actions">
+              ${isUnlocked
+                ? `<button class="btn-download" onclick="event.stopPropagation();openBotLink('${esc(dlUrl)}')">ডাউনলোড করুন</button>`
+                : `<button class="btn-unlock">UNLOCK (${doneSteps}/${TOTAL_STEPS})</button>
+                   <button class="btn-credit" onclick="event.stopPropagation();unlockWithCredit('${esc(item.id)}')">★ Use Credit</button>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setTab(tab, btn) {
+      currentTab = tab;
+      selectedId = null;
+      document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('view-detail').classList.add('hidden');
+      if (tab === 'profile') {
+        document.getElementById('view-list').classList.add('hidden');
+        document.getElementById('view-profile').classList.remove('hidden');
+      } else {
+        document.getElementById('view-profile').classList.add('hidden');
+        document.getElementById('view-list').classList.remove('hidden');
+        renderApp();
+      }
+    }
+
+    function copyRef() {
+      const inp = document.getElementById('ref-link');
+      inp.select();
+      navigator.clipboard?.writeText(inp.value);
+      alert('রেফার লিংক কপি হয়েছে!');
+    }
+
+    if (selectedId) openDetail(selectedId);
+    else renderApp();
+  </script>
+</body>
+</html>
